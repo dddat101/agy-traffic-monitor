@@ -1,0 +1,102 @@
+# Default configuration for agy-traffic-monitor (agy-mon)
+monitor:
+  poll_interval_sec: 1.0
+  proc_root: /proc
+  use_ss_enrichment: true
+  enable_reverse_dns: true
+  dns_cache_ttl_sec: 300
+  root_patterns:
+    - agy
+    - antigravity
+    - language_server
+  mcp_patterns:
+    - mcp
+    - model-context-protocol
+  shell_tool_names:
+    - bash
+    - sh
+    - zsh
+    - dash
+    - curl
+    - wget
+    - python
+    - python3
+    - node
+    - npx
+    - uvx
+    - ssh
+    - scp
+    - nc
+    - netcat
+    - socat
+
+proxy:
+  host: 127.0.0.1
+  port: 8899
+  connect_timeout_sec: 15.0
+  idle_timeout_sec: 300.0
+
+web:
+  host: 127.0.0.1
+  port: 8765
+
+storage:
+  db_path: ~/.local/share/agy-traffic-monitor/traffic.db
+  retention_days: 30
+
+policy:
+  allow_loopback: true
+  allowed_domains:
+    - "*.googleapis.com"
+    - "*.google.com"
+    - "*.googleusercontent.com"
+    - "*.gstatic.com"
+    - "*.gvt1.com"
+    - "*.gvt2.com"
+    - "*.1e100.net"
+    - "localhost"
+  allowed_cidrs:
+    - "127.0.0.0/8"
+    - "::1/128"
+    - "74.125.0.0/16"
+    - "172.217.0.0/16"
+    - "142.250.0.0/15"
+    - "216.58.192.0/19"
+    - "2404:6800::/32"
+    - "2607:f8b0::/32"
+  denied_domains: []
+  denied_cidrs: []
+  allowed_ports:
+    - 443
+    - 53
+  allowed_child_processes:
+    - agy-core
+  flag_raw_ip_connections: true
+  flag_unexpected_child_egress: true
+
+detection:
+  cooldown_sec: 60.0
+  burst_window_sec: 60.0
+  burst_max_connections: 30
+  spike_ewma_alpha: 0.25
+  spike_min_samples: 8
+  spike_zscore_threshold: 3.0
+  spike_min_bytes: 524288
+  beaconing_min_samples: 6
+  beaconing_min_interval_sec: 5.0
+  beaconing_max_interval_sec: 3600.0
+  beaconing_max_cv: 0.15
+
+alerting:
+  console_enabled: true
+  console_json: false
+  jsonl_path: ""
+  jsonl_max_bytes: 10485760
+  jsonl_backup_count: 3
+  syslog_enabled: false
+  syslog_address: /dev/log
+  webhook_url: ""
+  webhook_timeout_sec: 5.0
+  webhook_retries: 2
+  webhook_rate_limit_per_min: 30
+  webhook_headers: {}

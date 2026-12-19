@@ -1,0 +1,47 @@
+# devflow configuration (preset: python)
+schema_version: 1
+project:
+  name: agy-traffic-monitor
+  profile: default
+  description: Hybrid network traffic monitor, statistics engine, and anomaly detector for agy CLI
+workflow:
+  state_dir: .devflow
+  require_approval:
+  - analyze
+  - plan
+source:
+  adapter: git
+  enabled: true
+  options:
+    repo_path: .
+build:
+  adapter: command
+  enabled: true
+  options:
+    cwd: .
+    default_profile: default
+    clean_cmd_template: rm -rf build dist
+    build_cmd_template: .venv/bin/python -m compileall -q src tests
+deploy:
+  adapter: noop
+  enabled: false
+  options: {}
+verify:
+  adapter: pytest
+  enabled: true
+  options:
+    pytest_bin: .venv/bin/pytest
+    cwd: .
+    test_root: tests
+    default_args:
+    - -v
+    junit_xml: true
+  default_suite: ''
+  suites: {}
+report:
+  adapter: standard
+  enabled: true
+  options:
+    formats:
+    - markdown
+    - json
