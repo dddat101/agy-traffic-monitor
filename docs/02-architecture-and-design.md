@@ -89,21 +89,19 @@ sequenceDiagram
     Orch->>SC: poll_once()
     SC->>PT: scan_tracked()
     PT-->>SC: tracked PIDs (agy-core, mcp-server, shell-tool, child)
-    SC->>SC: correlate /proc/<pid>/fd inodes with /proc/net/{tcp,tcp6,udp,udp6} + ss -tunapi
+    SC->>SC: correlate /proc/PID/fd inodes with /proc/net tables and ss -tniH
     SC-->>Orch: (new_recs, updated_recs, closed_recs, TrafficSample)
 
-    loop For each new ConnectionRecord
-        Orch->>DB: upsert_connection(rec)
-        Orch->>AE: evaluate(rec, is_new=True, bytes_delta)
-        AE-->>Orch: list[AnomalyAlert]
-        Orch->>DB: save_baseline(dirty_baselines)
-        loop For each AnomalyAlert
-            Orch->>DB: insert_alert(alert)
-            Orch->>AD: dispatch(alert) [non-blocking]
-        end
+    loop For each new or updated ConnectionRecord
+        Orch->>AE: evaluate(rec, is_new, bytes_delta)
+        AE-->>Orch: list of AnomalyAlert
     end
 
-    Orch->>DB: record_sample(sample)
+    Orch->>DB: commit_tick_batch(connections, alerts, baselines, sample)
+
+    loop For each AnomalyAlert
+        Orch->>AD: dispatch(alert) [non-blocking]
+    end
 ```
 
 ### 2.2 Forward Proxy Tunnel Lifecycle (`CONNECT`)
@@ -111,9 +109,9 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant Agy as agy CLI / Child Process
-    participant Proxy as AsyncProxyCollector (127.0.0.1:8899)
+    participant Proxy as AsyncProxyCollector
     participant SC as SocketCollector
-    participant Up as Remote Host (e.g. googleapis.com:443)
+    participant Up as Remote Host
     participant Orch as MonitorOrchestrator
 
     Agy->>Proxy: CONNECT host:443 HTTP/1.1
@@ -121,9 +119,12 @@ sequenceDiagram
     SC-->>Proxy: ProcessInfo (pid, name, role)
     Proxy->>Up: asyncio.open_connection(host, 443)
     Proxy-->>Agy: HTTP/1.1 200 Connection Established
-    Agy<-->Up: Raw encrypted TLS stream relayed transparently (TX/RX bytes counted)
-    Proxy->>Orch: _on_proxy_connection(ConnectionRecord(source="proxy", remote_host=host))
-    Orch->>Orch: persist, detect anomalies, dispatch alerts, record sample
+    Agy->>Proxy: Encrypted TLS stream (TX bytes counted)
+    Proxy->>Up: Forward raw TLS bytes
+    Up-->>Proxy: Encrypted TLS response (RX bytes counted)
+    Proxy-->>Agy: Forward raw TLS bytes
+    Proxy->>Orch: _on_proxy_connection(ConnectionRecord)
+    Orch->>Orch: detect anomalies, commit_tick_batch, dispatch alerts
 ```
 
 ---
